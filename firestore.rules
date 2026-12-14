@@ -1,0 +1,220 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Primitives & Identity Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'kelpikl30@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'id', 'modelName', 'series', 'variant', 'priceKes', 'condition',
+          'stockQuantity', 'isSoldOut', 'isFeatured', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'modelName', 'series', 'variant', 'releaseYear', 'isComingSoon',
+          'priceKes', 'originalPriceKes', 'isPlaceholderPrice', 'discountPercent',
+          'storageOptions', 'selectedStorage', 'colors', 'selectedColor',
+          'condition', 'batteryHealth', 'stockQuantity', 'isSoldOut',
+          'isFeatured', 'isBestSeller', 'isHotDeal', 'warranty', 'description',
+          'images', 'specs', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.modelName is string && data.modelName.size() >= 2 && data.modelName.size() <= 120 &&
+        data.series is string && data.series in [
+          'X Series', '11 Series', '12 Series', '13 Series', '14 Series',
+          '15 Series', '16 Series', '17 Series', '18 Series', 'SE Series', 'Coming Soon'
+        ] &&
+        data.variant is string && data.variant in [
+          'Standard', 'Mini', 'Plus', 'Pro', 'Pro Max', 'SE', 'Air', 'Other'
+        ] &&
+        data.priceKes is number && data.priceKes >= 0 && data.priceKes <= 2000000 &&
+        data.condition is string && data.condition in [
+          'Brand New', 'Ex-UK', 'Clean Condition', 'Refurbished', 'Pre-Order'
+        ] &&
+        data.stockQuantity is number && data.stockQuantity >= 0 && data.stockQuantity <= 10000 &&
+        data.isSoldOut is bool &&
+        data.isFeatured is bool &&
+        data.updatedAt is timestamp &&
+        (!('releaseYear' in data) || (data.releaseYear is number && data.releaseYear >= 2017 && data.releaseYear <= 2030)) &&
+        (!('isComingSoon' in data) || data.isComingSoon is bool) &&
+        (!('originalPriceKes' in data) || (data.originalPriceKes is number && data.originalPriceKes >= 0 && data.originalPriceKes <= 2000000)) &&
+        (!('isPlaceholderPrice' in data) || data.isPlaceholderPrice is bool) &&
+        (!('discountPercent' in data) || (data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 95)) &&
+        (!('storageOptions' in data) || (data.storageOptions is list && data.storageOptions.size() >= 1 && data.storageOptions.size() <= 8 && data.storageOptions[0] is string)) &&
+        (!('selectedStorage' in data) || (data.selectedStorage is string && data.selectedStorage.size() <= 32)) &&
+        (!('colors' in data) || (data.colors is list && data.colors.size() >= 1 && data.colors.size() <= 10 && data.colors[0] is string)) &&
+        (!('selectedColor' in data) || (data.selectedColor is string && data.selectedColor.size() <= 64)) &&
+        (!('batteryHealth' in data) || (data.batteryHealth is number && data.batteryHealth >= 0 && data.batteryHealth <= 100)) &&
+        (!('isBestSeller' in data) || data.isBestSeller is bool) &&
+        (!('isHotDeal' in data) || data.isHotDeal is bool) &&
+        (!('warranty' in data) || (data.warranty is string && data.warranty.size() <= 120)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 2000)) &&
+        (!('images' in data) || (data.images is list && data.images.size() >= 1 && data.images.size() <= 10 && data.images[0] is string)) &&
+        (!('specs' in data) || data.specs is map);
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderCode', 'customerName', 'customerPhone', 'paymentMethod',
+          'paymentStatus', 'orderStatus', 'totalKes', 'items', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderCode', 'userId', 'customerName', 'customerPhone', 'deliveryMethod',
+          'deliveryAddress', 'paymentMethod', 'paymentStatus', 'orderStatus',
+          'totalKes', 'items', 'mpesaCheckoutRequestId', 'mpesaReceiptNumber',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.orderCode) &&
+        (!('userId' in data) || (data.userId is string && data.userId.size() <= 128)) &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120 &&
+        data.customerPhone is string && data.customerPhone.size() >= 7 && data.customerPhone.size() <= 24 &&
+        (!('deliveryMethod' in data) || (data.deliveryMethod is string && data.deliveryMethod in ['Nairobi Delivery', 'Mithoo Business Center Pickup'])) &&
+        (!('deliveryAddress' in data) || (data.deliveryAddress is string && data.deliveryAddress.size() <= 300)) &&
+        data.paymentMethod is string && data.paymentMethod in ['mpesa', 'whatsapp'] &&
+        data.paymentStatus is string && data.paymentStatus in ['pending', 'stk_sent', 'paid', 'failed', 'whatsapp_initiated'] &&
+        data.orderStatus is string && data.orderStatus in ['pending', 'confirmed', 'dispatched', 'completed', 'cancelled'] &&
+        data.totalKes is number && data.totalKes > 0 && data.totalKes <= 10000000 &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 20 && data.items[0] is map &&
+        (!('mpesaCheckoutRequestId' in data) || (data.mpesaCheckoutRequestId is string && data.mpesaCheckoutRequestId.size() <= 128)) &&
+        (!('mpesaReceiptNumber' in data) || (data.mpesaReceiptNumber is string && data.mpesaReceiptNumber.size() <= 64)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEnquiry(data) {
+      return data.keys().hasAll(['name', 'contact', 'subject', 'message', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['name', 'contact', 'subject', 'message', 'status', 'createdAt']) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.contact is string && data.contact.size() >= 4 && data.contact.size() <= 120 &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 160 &&
+        data.message is string && data.message.size() >= 5 && data.message.size() <= 2000 &&
+        data.status is string && data.status in ['new', 'replied', 'resolved'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll(['businessName', 'locationText', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'businessName', 'locationText', 'phone', 'whatsappNumber', 'email',
+          'openingHours', 'instagramUrl', 'tiktokUrl', 'xUrl',
+          'mapLat', 'mapLng', 'mpesaNotice', 'updatedAt'
+        ]) &&
+        data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120 &&
+        data.locationText is string && data.locationText.size() >= 2 && data.locationText.size() <= 240 &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+        (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 40)) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+        (!('openingHours' in data) || (data.openingHours is string && data.openingHours.size() <= 120)) &&
+        (!('instagramUrl' in data) || (data.instagramUrl is string && data.instagramUrl.size() <= 240)) &&
+        (!('tiktokUrl' in data) || (data.tiktokUrl is string && data.tiktokUrl.size() <= 240)) &&
+        (!('xUrl' in data) || (data.xUrl is string && data.xUrl.size() <= 240)) &&
+        (!('mapLat' in data) || (data.mapLat is number && data.mapLat >= -90 && data.mapLat <= 90)) &&
+        (!('mapLng' in data) || (data.mapLng is number && data.mapLng >= -180 && data.mapLng <= 180)) &&
+        (!('mpesaNotice' in data) || (data.mpesaNotice is string && data.mpesaNotice.size() <= 300)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'addedAt']) &&
+        data.keys().hasOnly(['email', 'role', 'addedAt']) &&
+        data.email is string && data.email.size() >= 4 && data.email.size() <= 120 &&
+        data.role is string && data.role in ['owner', 'staff'] &&
+        data.addedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) && incoming().id == productId && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (isAdmin() || ('userId' in existing() && existing().userId == request.auth.uid));
+      allow list: if isSignedIn() && (isAdmin() || ('userId' in resource.data && resource.data.userId == request.auth.uid));
+      allow create: if isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().orderStatus == 'pending' &&
+        incoming().paymentStatus in ['pending', 'stk_sent', 'whatsapp_initiated'] &&
+        (
+          (!('userId' in incoming()) && !isSignedIn()) ||
+          (isSignedIn() && ('userId' in incoming()) && incoming().userId == request.auth.uid)
+        );
+      allow update: if isAdmin() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().orderCode == existing().orderCode &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /enquiries/{enquiryId} {
+      allow get: if isAdmin() && isValidId(enquiryId);
+      allow list: if isAdmin();
+      allow create: if isValidId(enquiryId) &&
+        isValidEnquiry(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(enquiryId) &&
+        isValidEnquiry(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(enquiryId);
+    }
+
+    match /storeSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(settingId) && isValidStoreSettings(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(settingId) && isValidStoreSettings(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (isAdmin() || request.auth.uid == userId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(userId) && isValidAdminUser(incoming()) && incoming().addedAt == request.time;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+  }
+}

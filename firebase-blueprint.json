@@ -1,0 +1,138 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "An officially released or upcoming iPhone listing in the CAF HUB CENTRE catalog.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "modelName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "series": {
+          "type": "string",
+          "enum": ["X Series", "11 Series", "12 Series", "13 Series", "14 Series", "15 Series", "16 Series", "17 Series", "18 Series", "SE Series", "Coming Soon"]
+        },
+        "variant": {
+          "type": "string",
+          "enum": ["Standard", "Mini", "Plus", "Pro", "Pro Max", "SE", "Air", "Other"]
+        },
+        "releaseYear": { "type": "number" },
+        "isComingSoon": { "type": "boolean" },
+        "priceKes": { "type": "number" },
+        "originalPriceKes": { "type": "number" },
+        "isPlaceholderPrice": { "type": "boolean" },
+        "discountPercent": { "type": "number" },
+        "storageOptions": { "type": "array" },
+        "selectedStorage": { "type": "string", "maxLength": 32 },
+        "colors": { "type": "array" },
+        "selectedColor": { "type": "string", "maxLength": 64 },
+        "condition": {
+          "type": "string",
+          "enum": ["Brand New", "Ex-UK", "Clean Condition", "Refurbished", "Pre-Order"]
+        },
+        "batteryHealth": { "type": "number" },
+        "stockQuantity": { "type": "number" },
+        "isSoldOut": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "isBestSeller": { "type": "boolean" },
+        "isHotDeal": { "type": "boolean" },
+        "warranty": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "images": { "type": "array" },
+        "specs": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "modelName", "series", "variant", "priceKes", "condition", "stockQuantity", "isSoldOut", "isFeatured", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order placed via M-Pesa STK Push or WhatsApp checkout.",
+      "type": "object",
+      "properties": {
+        "orderCode": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerPhone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "deliveryMethod": { "type": "string", "enum": ["Nairobi Delivery", "Mithoo Business Center Pickup"] },
+        "deliveryAddress": { "type": "string", "maxLength": 300 },
+        "paymentMethod": { "type": "string", "enum": ["mpesa", "whatsapp"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "stk_sent", "paid", "failed", "whatsapp_initiated"] },
+        "orderStatus": { "type": "string", "enum": ["pending", "confirmed", "dispatched", "completed", "cancelled"] },
+        "totalKes": { "type": "number" },
+        "items": { "type": "array" },
+        "mpesaCheckoutRequestId": { "type": "string", "maxLength": 128 },
+        "mpesaReceiptNumber": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderCode", "customerName", "customerPhone", "paymentMethod", "paymentStatus", "orderStatus", "totalKes", "items", "createdAt", "updatedAt"]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "Customer contact or trade-in enquiry submitted to CAF HUB CENTRE.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "contact": { "type": "string", "minLength": 4, "maxLength": 120 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["new", "replied", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "contact", "subject", "message", "status", "createdAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Admin-editable store contact, WhatsApp, social, and location details for CAF HUB CENTRE.",
+      "type": "object",
+      "properties": {
+        "businessName": { "type": "string", "maxLength": 120 },
+        "locationText": { "type": "string", "maxLength": 240 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "whatsappNumber": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 120 },
+        "openingHours": { "type": "string", "maxLength": 120 },
+        "instagramUrl": { "type": "string", "maxLength": 240 },
+        "tiktokUrl": { "type": "string", "maxLength": 240 },
+        "xUrl": { "type": "string", "maxLength": 240 },
+        "mapLat": { "type": "number" },
+        "mapLng": { "type": "number" },
+        "mpesaNotice": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessName", "locationText", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized CAF HUB CENTRE administrator record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "staff"] },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "addedAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly readable iPhone catalog managed by CAF HUB CENTRE admins."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders isolated by owner UID or admin role."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/Enquiry" },
+      "description": "Customer enquiries readable and manageable strictly by admins."
+    },
+    "/storeSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Store contact and location configuration editable by admins."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin UIDs for RBAC."
+    }
+  }
+}

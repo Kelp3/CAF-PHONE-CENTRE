@@ -1,0 +1,6 @@
+{
+  "name": "CAF HUB CENTRE",
+  "description": "Futuristic 3D iPhone showroom and online store at Mithoo Business Center, Nairobi, Kenya. Explore verified iPhones from X to the latest Pro Max in KES, compare Pro camera systems, and order via M-Pesa or WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
